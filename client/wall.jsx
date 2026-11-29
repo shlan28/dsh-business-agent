@@ -9,7 +9,7 @@ function countsOf(contacts) {
   return counts
 }
 
-export function Wall({ contacts, loaded, error, t, types = [], onOpen, onNew, onRetry, onMe, onManageTypes, onToast }) {
+export function Wall({ contacts, loaded, error, t, types = [], onOpen, onNew, onRetry, onMe, onManageTypes, onToast, onLoginRequested }) {
   const [filter, setFilter] = React.useState('all')
   const [query, setQuery] = React.useState('')
   const counts = countsOf(contacts)
@@ -43,7 +43,7 @@ export function Wall({ contacts, loaded, error, t, types = [], onOpen, onNew, on
           <span className="brand-name">Achoverse</span>
           <span className="brand-sep">/</span>
           <span className="brand-sub">Business Agent</span>
-          <AccountMenu t={t} onToast={onToast} />
+          <AccountMenu t={t} onToast={onToast} onLoginRequested={onLoginRequested} />
           <button className="mine" onClick={onMe}>{t('我的名片')}</button>
         </div>
 

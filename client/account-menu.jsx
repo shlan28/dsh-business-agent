@@ -1,12 +1,10 @@
 import React from 'react'
 import { api } from './api.js'
-import { CloudAuth } from './cloud-auth.jsx'
 import { Transfer } from './transfer.jsx'
 
-export function AccountMenu({ t, onToast }) {
+export function AccountMenu({ t, onToast, onLoginRequested }) {
   const [account, setAccount] = React.useState(null)
   const [open, setOpen] = React.useState(false)
-  const [login, setLogin] = React.useState(false)
   const [busy, setBusy] = React.useState(false)
   const [error, setError] = React.useState('')
   const [job, setJob] = React.useState(null)
@@ -101,19 +99,16 @@ export function AccountMenu({ t, onToast }) {
           ) : error ? (
             <button type="button" onClick={readAccount}>{t('重试')}</button>
           ) : account ? (
-            <button type="button" onClick={() => { setOpen(false); setLogin(true) }}>{t('邮箱登录')}</button>
+            <button type="button" onClick={() => {
+              setOpen(false)
+              onLoginRequested(trigger.current)
+            }}>{t('邮箱登录')}</button>
           ) : null}
         </div> : null}
       </div>
       {transfer ? <Transfer t={t} direction={transfer.direction} email={account?.email}
         job={job} onJob={result => { setJob(result); setTransfer({}) }}
         onClose={() => { setTransfer(null); trigger.current?.focus() }} /> : null}
-      {login ? <CloudAuth t={t} onClose={() => { setLogin(false); trigger.current?.focus() }} onLogin={result => {
-        setAccount(result)
-        setLogin(false)
-        trigger.current?.focus()
-        onToast(t('已登录'))
-      }} /> : null}
     </>
   )
 }

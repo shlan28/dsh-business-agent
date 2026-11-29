@@ -6,6 +6,7 @@ import { Editor } from './editor.jsx'
 import { Composer } from './compose.jsx'
 import { MeEditor, MyCard } from './me.jsx'
 import { TypeManager } from './types.jsx'
+import { CloudAuth } from './cloud-auth.jsx'
 
 const STORAGE_KEY = 'dsh:business-cards:open'
 const ME_AUTO_KEY = 'dsh:business-cards:me-auto'
@@ -56,6 +57,7 @@ export function App({ ctx, t, css }) {
   const [meOpen, setMeOpen] = React.useState(false)
   const [meEditor, setMeEditor] = React.useState(false)
   const [typesOpen, setTypesOpen] = React.useState(false)
+  const [loginTrigger, setLoginTrigger] = React.useState(null)
   const autoOpenedRef = React.useRef(false)
   const [toast, setToast] = React.useState(null)
   const [scheme, setScheme] = React.useState(() => readScheme(ctx))
@@ -248,6 +250,10 @@ export function App({ ctx, t, css }) {
     setMeOpen(true)
   }, [state.loaded, state.hasMe, meOpen])
   const editing = editor ? (editor === 'new' ? null : state.contacts.find(contact => contact.id === editor.id) || null) : undefined
+  const closeLogin = () => {
+    setLoginTrigger(null)
+    loginTrigger?.focus({ preventScroll: true })
+  }
 
   return (
     <div className="bc-root" data-theme={scheme}>
@@ -293,8 +299,16 @@ export function App({ ctx, t, css }) {
           onMe={() => setMeOpen(true)}
           onToast={notify}
           onManageTypes={() => setTypesOpen(true)}
+          onLoginRequested={setLoginTrigger}
         />
       )}
+
+      {loginTrigger ? (
+        <CloudAuth t={t} onClose={closeLogin} onLogin={() => {
+          closeLogin()
+          notify(t('已登录'))
+        }} />
+      ) : null}
 
       {composer ? (
         <Composer
