@@ -132,7 +132,7 @@ export function Wall({ contacts, loaded, error, t, types = [], onOpen, onNew, on
                   >
                     <div className="card-top">
                       <span className="cat">{labelOfType(types, contact.type)}</span>
-                      <OriginBadge origin={contact.origin} t={t} />
+                      {contact.origin === 'app' || contact.origin === 'dsh' ? <OriginBadge origin={contact.origin} t={t} /> : null}
                       <span className="no">{numberLabel(contact.no)}</span>
                     </div>
                     <Plate contact={contact} types={types} />

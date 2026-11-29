@@ -595,8 +595,47 @@
 
 .bc-root .bc-account-progress { position: absolute; right: 0; top: 0; width: 7px; height: 7px;
   border-radius: 50%; background: var(--lav); }
-.bc-root .bc-transfer-conflict { display: grid; gap: 8px; margin-block: 12px;
-  border: 1px solid var(--line); border-radius: 8px; padding: 8px; min-width: 0; }
-.bc-root .bc-transfer-conflict legend, .bc-root .bc-transfer-conflict pre { overflow-wrap: anywhere; }
-.bc-root .bc-transfer-conflict pre { white-space: pre-wrap; max-height: 120px; overflow: auto; }
-.bc-root .bc-transfer-conflict input { margin-inline: 4px; }
+.bc-root .bc-transfer { width: min(460px, 100%); padding: 0; font-size: 13px; line-height: 1.5; container-type: inline-size; }
+.bc-root .bc-transfer-head { display: flex; align-items: flex-start; justify-content: space-between;
+  gap: 16px; padding: 22px 22px 0; }
+.bc-root .bc-transfer-heading { min-width: 0; }
+.bc-root .bc-transfer-head .bc-editor-title { font-size: 19px; font-weight: 600; }
+.bc-root .bc-transfer-head .bc-editor-close { flex: none; }
+.bc-root .bc-transfer-account { margin-top: 3px; font-size: 12px; color: var(--muted); overflow-wrap: anywhere; }
+.bc-root .bc-transfer-body { display: grid; gap: 12px; padding: 16px 22px; }
+.bc-root .bc-transfer-status { display: grid; gap: 7px; color: var(--ink-2); font-size: 12px; font-weight: 600; }
+.bc-root .bc-transfer-status p { display: flex; align-items: center; gap: 7px; }
+.bc-root .bc-transfer-status p span { width: 7px; height: 7px; border-radius: 50%; background: var(--lav); }
+.bc-root .bc-transfer-status[data-state='succeeded'] p span { background: #5b936e; }
+.bc-root .bc-transfer-status[data-state='failed'] p span { background: #b66056; }
+.bc-root .bc-transfer-progress { height: 3px; overflow: hidden; border-radius: 999px; background: var(--lav-soft); }
+.bc-root .bc-transfer-progress::before { content: ''; display: block; height: 100%; width: 34%;
+  border-radius: inherit; background: var(--lav); animation: bc-transfer-slide 1.7s ease-in-out infinite alternate; }
+@keyframes bc-transfer-slide { from { transform: translateX(-25%); } to { transform: translateX(220%); } }
+@media (prefers-reduced-motion: reduce) { .bc-root .bc-transfer-progress::before { animation: none; } }
+.bc-root .bc-transfer-metrics { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); margin: 0;
+  border: 1px solid var(--line-soft); border-radius: 10px; background: var(--paper); }
+.bc-root .bc-transfer-metrics div { padding: 9px 5px; text-align: center; }
+.bc-root .bc-transfer-metrics div + div { border-inline-start: 1px solid var(--line-soft); }
+.bc-root .bc-transfer-metrics dt { color: var(--muted); font-size: 11px; }
+.bc-root .bc-transfer-metrics dd { margin: 0; font-variant-numeric: tabular-nums; font-size: 22px; font-weight: 600; }
+.bc-root .bc-transfer-note, .bc-root .bc-transfer-error { padding: 8px 11px; border-radius: 8px; font-size: 12px; }
+.bc-root .bc-transfer-note { background: var(--lav-soft); color: var(--ink-2); }
+.bc-root .bc-transfer-note strong { display: block; color: var(--ink); font-weight: 600; }
+.bc-root .bc-transfer-error { background: color-mix(in srgb, #b66056 13%, var(--card)); color: var(--ink); }
+.bc-root .bc-transfer-conflict { margin: 0; border: 1px solid var(--line); border-radius: 8px; padding: 8px; min-width: 0; }
+.bc-root .bc-transfer-conflict legend { font-size: 12px; font-weight: 600; overflow-wrap: anywhere; }
+.bc-root .bc-transfer-options { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+.bc-root .bc-transfer-option { padding: 6px 8px; border-radius: 6px; min-width: 0; background: var(--paper); }
+.bc-root .bc-transfer-option:has(input:checked) { box-shadow: inset 0 0 0 1px var(--lav); background: var(--lav-soft); }
+.bc-root .bc-transfer-option span { display: flex; align-items: center; gap: 5px; font-size: 11px; color: var(--ink-2); }
+.bc-root .bc-transfer-option input { accent-color: var(--lav); margin: 0; }
+.bc-root .bc-transfer-option pre { margin: 4px 0 0; font: inherit; font-size: 12px;
+  overflow-wrap: anywhere; white-space: pre-wrap; max-height: 120px; overflow: auto; }
+.bc-root .bc-transfer-footer { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: 8px;
+  border-top: 1px solid var(--line-soft); padding: 12px 22px; }
+.bc-root .bc-transfer-footer .bc-btn { font: inherit; font-size: 12px; padding: 6px 12px; }
+@container (max-width: 390px) {
+  .bc-root .bc-transfer-head, .bc-root .bc-transfer-body, .bc-root .bc-transfer-footer { padding-inline: 14px; }
+  .bc-root .bc-transfer-options { grid-template-columns: 1fr; }
+}
