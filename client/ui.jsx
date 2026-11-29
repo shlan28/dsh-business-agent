@@ -7,7 +7,9 @@ export const FALLBACK_TYPE = 'other'
 export function labelOfType(types, id) {
   if (!Array.isArray(types)) return 'OTHER'
   const found = types.find(item => item.id === id)
-  return found?.label || '其他'
+  if (!found) return '其他'
+  const duplicate = types.some(item => item.id !== id && item.label === found.label)
+  return duplicate ? `${found.label} · ${(found.syncId ?? id).slice(0, 8)}` : found.label
 }
 
 export const ACCENTS = {
@@ -148,4 +150,10 @@ export function TypingDots() {
       <i />
     </span>
   )
+}
+
+
+export function OriginBadge({ origin, t }) {
+  const label = origin === 'app' ? 'App' : origin === 'dsh' ? 'DSH' : t('未知')
+  return <span className="bc-origin">{label}</span>
 }

@@ -1,6 +1,9 @@
 // 人脉名片墙 Host 半片：本地档案读写、DSH 会话接线、研究写回、agent 工具。
 import { homedir } from 'node:os'
 import { join } from 'node:path'
+import { createCloudAuth } from './cloud-auth.js'
+import { createTransferJobs } from './transfer-jobs.js'
+import { recoverLocalTransfer } from './transfer-local.js'
 import { HttpError, LIMITS, Store, hasMe, publicContact } from './store.js'
 import {
   ME_CHAT_KICKOFF,
@@ -76,10 +79,12 @@ function toolLabel(name) {
 export function apply(ctx, config = {}) {
   const dataDir = join(process.env.DSH_HOME || join(homedir(), '.dsh'), 'business-cards')
   const store = new Store(dataDir)
-  const ready = store.load().catch(error => {
+  const cloudAuth = createCloudAuth({ url: config.cloudUrl || process.env.DSH_BUSINESS_CLOUD_URL })
+  const ready = recoverLocalTransfer(store).then(() => store.load()).catch(error => {
     console.warn('[business-cards] 档案载入失败', messageOf(error))
-    return store
+    throw new HttpError(503, '本地资料需要恢复，暂时无法打开')
   })
+  void ready.catch(() => {})
 
   /** 每个联系人当前轮次的状态；重启后从空闲开始。 */
   const runs = new Map()
@@ -87,6 +92,9 @@ export function apply(ctx, config = {}) {
   const meRun = { running: false, error: '', lastAssistant: '', lastAssistantAt: 0 }
   /** 一句话新建的临时会话：sessionId → compose 记录。 */
   const composes = new Map()
+  const transfers = createTransferJobs(store, cloudAuth, {
+    canApply: () => !meRun.running && ![...runs.values(), ...composes.values()].some(run => run.running),
+  })
   const runOf = id => {
     let run = runs.get(id)
     if (!run) {
@@ -168,7 +176,7 @@ export function apply(ctx, config = {}) {
         if (type !== 'user/message' && type !== 'assistant/message') continue
         const text = messageText(event?.data ?? {})
         if (!text) continue
-        entries.push({ role: type === 'user/message' ? 'user' : 'assistant', text, at: Date.now() })
+        entries.push({ recovered: true, role: type === 'user/message' ? 'user' : 'assistant', text, at: Date.now() })
       }
       if (!entries.length) return false
       await store.appendChat(chatId, { role: 'system', text: '已从 DSH 会话恢复这段对话的历史记录。', at: Date.now() })
@@ -582,6 +590,46 @@ export function apply(ctx, config = {}) {
             const url = new URL(req.url, 'http://business-cards.local')
             const route = url.pathname.slice(PREFIX.length) || '/'
             const method = req.method || 'GET'
+
+            if (route === '/account' && method === 'GET') {
+              json(res, 200, await cloudAuth.status())
+              return
+            }
+            if (method === 'POST' && (route === '/account/login' || route === '/account/logout')) {
+              const contentType = req.headers['content-type']?.split(';', 1)[0]
+              if (contentType !== 'application/json' || req.headers['sec-fetch-site'] === 'cross-site') {
+                throw new HttpError(403, '未授权')
+              }
+              const body = await readJson(req)
+              if (route === '/account/logout') transfers.invalidate()
+              json(res, 200, route === '/account/login' ? await cloudAuth.login(body ?? {}) : await cloudAuth.logout())
+              return
+            }
+
+            if (route === '/transfer' && method === 'GET') {
+              await ready
+              json(res, 200, { job: await transfers.status() })
+              return
+            }
+            if (route === '/transfer' && method === 'POST') {
+              await ready
+              if (req.headers['content-type']?.split(';', 1)[0] !== 'application/json'
+                || req.headers['sec-fetch-site'] === 'cross-site') throw new HttpError(403, '未授权')
+              const body = await readJson(req)
+              if (body?.action === 'prepare') {
+                json(res, 200, await transfers.prepare(body.direction))
+                return
+              }
+              if (body?.action === 'confirm') {
+                json(res, 200, await transfers.confirm(body.id, body.choices))
+                return
+              }
+              if (body?.action === 'retry') {
+                json(res, 200, await transfers.retry(body.id))
+                return
+              }
+              throw new HttpError(400, '无效的同步操作')
+            }
 
             if (route === '/state' && method === 'GET') {
               await ready

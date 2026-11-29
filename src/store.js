@@ -2,7 +2,7 @@
 // 只写 $DSH_HOME/business-cards/，原子写 + 最近 3 份备份。
 import { promises as fs } from 'node:fs'
 import { dirname, join } from 'node:path'
-import { randomUUID } from 'node:crypto'
+import { createHash, randomUUID } from 'node:crypto'
 
 /** 默认分类：用户可以改名、增删，但 other 永远保留做兜底。 */
 export const DEFAULT_TYPES = [
@@ -65,6 +65,11 @@ const iso = value => {
 }
 const nowIso = () => new Date().toISOString()
 const clone = value => (value === undefined ? undefined : JSON.parse(JSON.stringify(value)))
+const originOf = value => value === 'app' || value === 'dsh' ? { origin: value } : {}
+const metadataOf = item => ({
+  ...originOf(item?.origin),
+  ...(typeof item?.syncId === 'string' ? { syncId: item.syncId } : {}),
+})
 const pickAccent = id => ACCENTS[[...id].reduce((sum, ch) => sum + ch.charCodeAt(0), 0) % ACCENTS.length]
 
 const typeId = value => text(value, 40).toLowerCase().replace(/[^a-z0-9_-]/g, '-').replace(/-+/g, '-').replace(/^-|-$/g, '')
@@ -80,12 +85,12 @@ export function normalizeTypes(value) {
     const id = typeId(entry?.id) || `t_${randomUUID().slice(0, 8)}`
     if (seen.has(id)) continue
     seen.add(id)
-    list.push({ id, label })
+    list.push({ id, label, ...metadataOf(entry) })
     if (list.length >= MAX_TYPES) break
   }
   const other = list.find(item => item.id === FALLBACK_TYPE)
   const rest = list.filter(item => item.id !== FALLBACK_TYPE).slice(0, MAX_TYPES - 1)
-  return [...rest, { id: FALLBACK_TYPE, label: other?.label || '其他' }]
+  return [...rest, { id: FALLBACK_TYPE, label: other?.label || '其他', ...metadataOf(other) }]
 }
 
 function normalizeTags(value) {
@@ -132,12 +137,18 @@ function normalizeResearchEntry(value) {
   if (!summary && !sources.length) return null
   return {
     id: text(value?.id, 80) || `r_${randomUUID()}`,
+    ...metadataOf(value),
     at: iso(value?.at) || iso(value?.updatedAt) || nowIso(),
     title: text(value?.title, LIMITS.researchTitle) || titleFromSummary(summary) || '研究记录',
     summary,
     focus: text(value?.focus, 200),
     sources,
   }
+}
+
+export function legacyResearchId(value) {
+  const text = JSON.stringify([value?.summary, value?.sources, value?.updatedAt, value?.at])
+  return value?.id || 'legacy_' + createHash('sha256').update(text).digest('hex').slice(0, 32)
 }
 
 /** 研究是一组文档（最新在前）；旧的单份 { summary, sources } 折算成 1 条。 */
@@ -151,7 +162,7 @@ function normalizeResearch(value) {
     entries.push(entry)
   }
   if (Array.isArray(value?.entries)) value.entries.forEach(add)
-  else add(value)
+  else if (value) add({ ...value, id: legacyResearchId(value) })
   entries.sort((a, b) => Date.parse(b.at) - Date.parse(a.at))
   const kept = entries.slice(0, LIMITS.researchEntries)
   return {
@@ -168,6 +179,7 @@ function normalizeTimeline(value) {
     if (!body) continue
     out.push({
       id: text(entry?.id, 80) || `t_${randomUUID()}`,
+      ...metadataOf(entry),
       at: iso(entry?.at) || nowIso(),
       kind: NOTE_SET.has(entry?.kind) ? entry.kind : 'note',
       text: body,
@@ -244,6 +256,7 @@ export function normalizeMe(raw) {
     }
   }
   return {
+    ...metadataOf(source),
     updatedAt: iso(source.updatedAt),
     sessionId: text(source.sessionId, 200) || null,
     identity: {
@@ -350,22 +363,25 @@ function normalizeChat(raw) {
   if (!raw || !Array.isArray(raw.entries)) return emptyChat()
   let seq = 0
   const entries = []
+  const complete = raw.complete === true
   for (const entry of raw.entries) {
-    const body = text(entry?.text, LIMITS.chatText)
+    const body = complete && typeof entry?.text === 'string' ? entry.text : text(entry?.text, LIMITS.chatText)
     const role = CHAT_ROLE_SET.has(entry?.role) ? entry.role : 'system'
     if (!body) continue
     const value = {
+      ...metadataOf(entry),
       seq: Number.isFinite(entry?.seq) ? entry.seq : seq + 1,
       role,
       text: body,
       at: iso(entry?.at) || nowIso(),
     }
     if (entry?.name) value.name = text(entry.name, 120)
+    if (entry?.remoteKind === 'research') value.remoteKind = 'research'
     seq = Math.max(seq, value.seq)
     entries.push(value)
   }
   entries.sort((a, b) => a.seq - b.seq)
-  return { seq, entries: entries.slice(-LIMITS.chatEntries) }
+  return complete ? { seq, entries, complete } : { seq, entries: entries.slice(-LIMITS.chatEntries) }
 }
 
 export class Store {
@@ -382,6 +398,11 @@ export class Store {
     this.revision = 0
     this.chatCache = new Map()
     this.queue = Promise.resolve()
+    this.transferApplying = false
+  }
+
+  assertWritable() {
+    if (this.transferApplying) throw new HttpError(409, '正在应用同步，请稍后重试')
   }
 
   enqueue(task) {
@@ -401,6 +422,7 @@ export class Store {
       for (const entry of list) {
         try {
           const normalized = normalizeContact(entry, null)
+          Object.assign(normalized, metadataOf(entry))
           normalized.id = text(entry?.id, 80) || normalized.id
           normalized.no = Number.isFinite(entry?.no) && entry.no > 0 ? entry.no : contacts.length + 1
           normalized.createdAt = iso(entry?.createdAt) || normalized.createdAt
@@ -476,7 +498,11 @@ export class Store {
 
   /** 保存分类：删掉的分类下的人自动并入「其他」，并返回迁移人数。 */
   async saveTypes(value) {
-    const next = normalizeTypes(value)
+    this.assertWritable()
+    const next = normalizeTypes(Array.isArray(value) ? value.map(item => {
+      const previous = this.types.find(category => category.id === typeId(item?.id))
+      return { id: item?.id, label: item?.label, ...metadataOf(previous || { origin: 'dsh' }) }
+    }) : value)
     this.types = next
     let moved = 0
     for (const contact of this.contacts) {
@@ -533,12 +559,14 @@ export class Store {
 
   /** 部分更新：identity / preferences 合并，needs / offers / goals 整体替换。 */
   async saveMe(input = {}) {
+    this.assertWritable()
     const source = input && typeof input === 'object' ? input : {}
     const current = this.me || emptyMe()
     const merge = (base, patch) => ({ ...base, ...(patch && typeof patch === 'object' ? patch : {}) })
     const given = key => Object.prototype.hasOwnProperty.call(source, key) && source[key] !== undefined
     const next = normalizeMe({
       ...current,
+      origin: current.origin ?? (current.updatedAt ? undefined : 'dsh'),
       identity: merge(current.identity, source.identity),
       preferences: merge(current.preferences, source.preferences),
       needs: given('needs') ? source.needs : current.needs,
@@ -565,6 +593,7 @@ export class Store {
 
   /** 绑定「我的名片」专用的 DSH 会话（补全问题用，互不复用）。 */
   async bindMeSession(sessionId) {
+    this.assertWritable()
     this.me.sessionId = text(sessionId, 200) || null
     await this.enqueue(() => this.writeMe())
     return this.me.sessionId
@@ -572,6 +601,7 @@ export class Store {
 
   /** 清空「我」的档案（设置页的「清空」）。 */
   async resetMe() {
+    this.assertWritable()
     const next = emptyMe()
     next.updatedAt = nowIso()
     this.me = next
@@ -629,6 +659,7 @@ export class Store {
   }
 
   async upsert(raw) {
+    this.assertWritable()
     const id = text(raw?.id, 80)
     const previous = id ? this.find(id) : null
     if (id && !previous) throw new HttpError(404, '找不到这张名片')
@@ -636,6 +667,7 @@ export class Store {
       throw new HttpError(409, `联系人已达上限 ${LIMITS.contacts}`)
     }
     const contact = normalizeContact(raw, previous)
+    Object.assign(contact, metadataOf(previous || { origin: 'dsh' }))
     if (!this.types.some(item => item.id === contact.type)) {
       throw new HttpError(400, `没有这个分类：${contact.type}（可用：${this.types.map(item => item.id).join(' / ')}）`)
     }
@@ -651,6 +683,7 @@ export class Store {
   }
 
   async remove(id) {
+    this.assertWritable()
     const contact = this.find(id)
     if (!contact) throw new HttpError(404, '找不到这张名片')
     this.contacts = this.contacts.filter(entry => entry !== contact)
@@ -661,6 +694,7 @@ export class Store {
   }
 
   async addNote(id, input) {
+    this.assertWritable()
     const contact = this.find(id)
     if (!contact) throw new HttpError(404, '找不到这张名片')
     const body = text(input?.text, LIMITS.note)
@@ -668,6 +702,7 @@ export class Store {
     const at = iso(input?.at) || nowIso()
     const entry = {
       id: `t_${randomUUID()}`,
+      origin: 'dsh',
       at,
       kind: NOTE_SET.has(input?.kind) ? input.kind : 'note',
       text: body,
@@ -680,6 +715,7 @@ export class Store {
   }
 
   async setNextStep(id, input) {
+    this.assertWritable()
     const contact = this.find(id)
     if (!contact) throw new HttpError(404, '找不到这张名片')
     const body = text(input?.text, 400)
@@ -691,9 +727,10 @@ export class Store {
 
   /** 追加一条研究记录：一次检索一份文档，带上日期与来源。 */
   async appendResearch(id, input) {
+    this.assertWritable()
     const contact = this.find(id)
     if (!contact) throw new HttpError(404, '找不到这张名片')
-    const entry = normalizeResearchEntry({ ...(input || {}), at: input?.at || nowIso() })
+    const entry = normalizeResearchEntry({ ...(input || {}), origin: 'dsh', at: input?.at || nowIso() })
     if (!entry || !entry.summary) throw new HttpError(400, '研究内容为空')
     if (!entry.sources.length) throw new HttpError(400, '研究必须附上来源：请联网检索后重试')
     const previous = Array.isArray(contact.research?.entries) ? contact.research.entries : []
@@ -704,6 +741,7 @@ export class Store {
   }
 
   async bindSession(id, sessionId) {
+    this.assertWritable()
     const contact = this.find(id)
     if (!contact) throw new HttpError(404, '找不到这张名片')
     contact.sessionId = text(sessionId, 200) || null
@@ -734,19 +772,22 @@ export class Store {
   }
 
   async appendChat(id, entry) {
+    this.assertWritable()
     const chat = await this.chat(id)
+    this.assertWritable()
     const body = text(entry?.text, LIMITS.chatText)
     if (!body) return null
     chat.seq += 1
     const value = {
       seq: chat.seq,
+      ...originOf(entry?.origin ?? (entry?.recovered ? undefined : 'dsh')),
       role: CHAT_ROLE_SET.has(entry?.role) ? entry.role : 'system',
       text: body,
       at: iso(entry?.at) || nowIso(),
     }
     if (entry?.name) value.name = text(entry.name, 120)
     chat.entries.push(value)
-    if (chat.entries.length > LIMITS.chatEntries) chat.entries.splice(0, chat.entries.length - LIMITS.chatEntries)
+    if (!chat.complete && chat.entries.length > LIMITS.chatEntries) chat.entries.splice(0, chat.entries.length - LIMITS.chatEntries)
     this.chatCache.set(id, chat)
     await this.enqueue(async () => {
       const file = this.chatFile(id)
@@ -773,7 +814,9 @@ export class Store {
   }
 
   async resetChat(id) {
+    this.assertWritable()
     const chat = await this.chat(id)
+    this.assertWritable()
     chat.entries = []
     chat.seq = 0
     await this.enqueue(async () => {

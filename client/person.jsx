@@ -2,7 +2,7 @@ import React from 'react'
 import { ChevronDownIcon, ChevronLeftIcon, CopyIcon, PlusIcon, RefreshIcon } from './icons.jsx'
 import { Chat } from './chat.jsx'
 import { ResearchList, ResearchModal } from './research.jsx'
-import { Plate, dateLabel, labelOfType, numberLabel, relativeTime, timeLabel } from './ui.jsx'
+import { OriginBadge, Plate, dateLabel, labelOfType, numberLabel, relativeTime, timeLabel } from './ui.jsx'
 
 const KIND_LABELS = { wechat: '微信', meeting: '线下', call: '电话', email: '邮件', note: '备注' }
 
@@ -91,7 +91,7 @@ export function Person({ contact, types = [], t, capabilities, onBack, onEdit, o
           {t('返回全部')}
         </button>
         <span className="mono dim dcenter">
-          {labelOfType(types, contact.type)} · {numberLabel(contact.no)} · {contact.city || '—'}
+          {labelOfType(types, contact.type)} · {numberLabel(contact.no)} · {contact.city || '—'} <OriginBadge origin={contact.origin} t={t} />
         </span>
         <div className="dactions">
           <button className="ghost" onClick={onEdit}>{t('编辑')}</button>
@@ -252,7 +252,7 @@ export function Person({ contact, types = [], t, capabilities, onBack, onEdit, o
                 timeline.map(entry => (
                   <div className="titem" key={entry.id || entry.at}>
                     <div className="when">
-                      {dateLabel(entry.at)} · {KIND_LABELS[entry.kind] || '备注'}
+                      {dateLabel(entry.at)} · {KIND_LABELS[entry.kind] || '备注'} <OriginBadge origin={entry.origin} t={t} />
                     </div>
                     <div className="what">{entry.text}</div>
                   </div>

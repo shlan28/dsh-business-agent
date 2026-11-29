@@ -1,6 +1,7 @@
 import React from 'react'
+import { AccountMenu } from './account-menu.jsx'
 import { ArrowIcon, SearchIcon } from './icons.jsx'
-import { Plate, labelOfType, numberLabel, relativeTime } from './ui.jsx'
+import { OriginBadge, Plate, labelOfType, numberLabel, relativeTime } from './ui.jsx'
 
 function countsOf(contacts) {
   const counts = { all: contacts.length }
@@ -8,12 +9,12 @@ function countsOf(contacts) {
   return counts
 }
 
-export function Wall({ contacts, loaded, error, t, types = [], onOpen, onNew, onRetry, onMe, onManageTypes }) {
+export function Wall({ contacts, loaded, error, t, types = [], onOpen, onNew, onRetry, onMe, onManageTypes, onToast }) {
   const [filter, setFilter] = React.useState('all')
   const [query, setQuery] = React.useState('')
   const counts = countsOf(contacts)
   const filters = React.useMemo(
-    () => [{ id: 'all', label: 'ALL' }, ...types.map(item => ({ id: item.id, label: item.label }))],
+    () => [{ id: 'all', label: 'ALL' }, ...types.map(item => ({ id: item.id, label: labelOfType(types, item.id) }))],
     [types],
   )
 
@@ -42,6 +43,7 @@ export function Wall({ contacts, loaded, error, t, types = [], onOpen, onNew, on
           <span className="brand-name">Achoverse</span>
           <span className="brand-sep">/</span>
           <span className="brand-sub">Business Agent</span>
+          <AccountMenu t={t} onToast={onToast} />
           <button className="mine" onClick={onMe}>{t('我的名片')}</button>
         </div>
 
@@ -130,6 +132,7 @@ export function Wall({ contacts, loaded, error, t, types = [], onOpen, onNew, on
                   >
                     <div className="card-top">
                       <span className="cat">{labelOfType(types, contact.type)}</span>
+                      <OriginBadge origin={contact.origin} t={t} />
                       <span className="no">{numberLabel(contact.no)}</span>
                     </div>
                     <Plate contact={contact} types={types} />

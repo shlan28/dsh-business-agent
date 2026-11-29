@@ -1,4 +1,5 @@
 import React from 'react'
+import { OriginBadge } from './ui.jsx'
 import { api } from './api.js'
 import { Body } from './chat.jsx'
 import { humanizeError } from './errors.js'
@@ -71,7 +72,7 @@ export function MyCard({ me, questions, t, onBack, onEdit, onToast, onMeChanged,
           {t('返回全部')}
         </button>
         <span className="mono dim dcenter">
-          MY CARD · {identity.stage || t('待定')} · {identity.city || '—'}
+          MY CARD · {identity.stage || t('待定')} · {identity.city || '—'} <OriginBadge origin={me.origin} t={t} />
         </span>
         <div className="dactions">
           <span className="mono dim">{pending.length ? `${pending.length} ${t('个问题还没答')}` : t('档案已齐')}</span>
@@ -373,6 +374,7 @@ function MeChat({ me, questions, t, onToast, onMeChanged, onRefresh }) {
           if (entry.role === 'user') {
             return (
               <div className="msg me" key={entry.seq}>
+                <OriginBadge origin={entry.origin} t={t} />
                 {entry.text}
               </div>
             )
@@ -386,6 +388,7 @@ function MeChat({ me, questions, t, onToast, onMeChanged, onRefresh }) {
                   <time>{timeLabel(entry.at)}</time>
                 </div>
                 <div className="body">
+                  <OriginBadge origin={entry.origin} t={t} />
                   <Body text={entry.text} />
                 </div>
               </div>
@@ -395,7 +398,7 @@ function MeChat({ me, questions, t, onToast, onMeChanged, onRefresh }) {
             return (
               <div className="msg" key={entry.seq} style={{ maxWidth: 660 }}>
                 <div className="tool">
-                  <span>{entry.text}</span>
+                  <OriginBadge origin={entry.origin} t={t} /> <span>{entry.text}</span>
                   {entry.name ? <span className="dim"> · {entry.name}</span> : null}
                 </div>
               </div>
@@ -405,13 +408,14 @@ function MeChat({ me, questions, t, onToast, onMeChanged, onRefresh }) {
             const failure = humanizeError(entry.text)
             return (
               <div className="msg error" key={entry.seq}>
-                {failure.message}
+                <OriginBadge origin={entry.origin} t={t} /> {failure.message}
                 {failure.detail ? <div className="bc-err-detail mono">{failure.detail}</div> : null}
               </div>
             )
           }
           return (
             <div className="msg system" key={entry.seq}>
+              <OriginBadge origin={entry.origin} t={t} />
               {entry.text}
             </div>
           )

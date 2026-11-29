@@ -1,4 +1,5 @@
 import React from 'react'
+import { OriginBadge } from './ui.jsx'
 import { api } from './api.js'
 import { ArrowIcon, SearchIcon } from './icons.jsx'
 import { humanizeError } from './errors.js'
@@ -156,6 +157,7 @@ export function Chat({ contact, t, capabilities, onToast, onContactChanged }) {
           if (entry.role === 'user') {
             return (
               <div className="msg me" key={entry.seq}>
+                <OriginBadge origin={entry.origin} t={t} />
                 {entry.text}
               </div>
             )
@@ -172,6 +174,7 @@ export function Chat({ contact, t, capabilities, onToast, onContactChanged }) {
                   </div>
                 ) : null}
                 <div className="body">
+                  <OriginBadge origin={entry.origin} t={t} />
                   <Body text={entry.text} />
                 </div>
               </div>
@@ -182,6 +185,7 @@ export function Chat({ contact, t, capabilities, onToast, onContactChanged }) {
               <div className="msg" key={entry.seq} style={{ maxWidth: 660 }}>
                 <div className="tool">
                   <SearchIcon size={10} />
+                  <OriginBadge origin={entry.origin} t={t} />
                   {entry.text}
                   {entry.name ? <span className="dim"> · {entry.name}</span> : null}
                 </div>
@@ -192,13 +196,14 @@ export function Chat({ contact, t, capabilities, onToast, onContactChanged }) {
             const failure = humanizeError(entry.text)
             return (
               <div className="msg error" key={entry.seq}>
-                {failure.message}
+                <OriginBadge origin={entry.origin} t={t} /> {failure.message}
                 {failure.detail ? <div className="bc-err-detail mono">{failure.detail}</div> : null}
               </div>
             )
           }
           return (
             <div className="msg system" key={entry.seq}>
+              <OriginBadge origin={entry.origin} t={t} />
               {entry.text}
             </div>
           )

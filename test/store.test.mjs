@@ -19,6 +19,7 @@ test('upsert assigns numbers and persists across reload', async () => {
   await withStore(async (store, dir) => {
     const first = await store.upsert({ name: '沈亦舟', type: 'investor', company: '红杉中国', tags: ['AI 应用', 'B 轮'] })
     assert.equal(first.no, 1)
+    assert.equal(first.origin, 'dsh')
     assert.equal(first.type, 'investor')
     assert.deepEqual(first.tags, ['AI 应用', 'B 轮'])
     const second = await store.upsert({ name: '周牧', type: 'client' })
@@ -28,6 +29,7 @@ test('upsert assigns numbers and persists across reload', async () => {
     const reloaded = await new Store(dir).load()
     assert.equal(reloaded.list().length, 2)
     assert.equal(reloaded.find('沈亦舟').company, '红杉中国')
+    assert.equal(reloaded.find('沈亦舟').origin, 'dsh')
   })
 })
 
@@ -39,6 +41,22 @@ test('update keeps untouched fields and can clear next step', async () => {
     assert.equal(updated.nextStep.text, '约咖啡')
     const cleared = await store.upsert({ id: created.id, name: '林晚', nextStep: null })
     assert.equal(cleared.nextStep, null)
+  })
+})
+
+test('editing stored records retains their original platform and leaves unknown history unknown', async () => {
+  await withStore(async (store, dir) => {
+    const imported = await store.upsert({ name: '同名' })
+    const old = await store.upsert({ name: '同名' })
+    await writeFile(join(dir, 'contacts.json'), JSON.stringify({
+      contacts: [{ ...imported, origin: 'app' }, { ...old, origin: undefined }],
+    }))
+    const reloaded = await new Store(dir).load()
+    assert.equal((await reloaded.upsert({ id: imported.id, company: 'App 记录' })).origin, 'app')
+    assert.equal((await reloaded.upsert({ id: old.id, company: '旧记录' })).origin, undefined)
+    await reloaded.addNote(imported.id, { text: '本机新增的跟进' })
+    assert.equal(reloaded.find(imported.id).timeline[0].origin, 'dsh')
+    assert.equal(reloaded.list().length, 2)
   })
 })
 

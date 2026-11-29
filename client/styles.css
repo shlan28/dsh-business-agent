@@ -441,7 +441,7 @@
 }
 
 /* 我的名片：入口在名片墙右上角，页面与联系人详情同构；右边是让 DSH 提问的会话 */
-.bc-root .brand .mine { margin-left: auto; font-family: var(--mono); font-size: 8px; letter-spacing: .14em;
+.bc-root .brand .mine { font-family: var(--mono); font-size: 8px; letter-spacing: .14em;
   text-transform: uppercase; color: var(--muted); border: 1px solid var(--line); border-radius: 999px;
   padding: 6px 11px; background: var(--card); transition: .18s; }
 .bc-root .brand .mine:hover { color: var(--ink); border-color: var(--ink); }
@@ -561,3 +561,31 @@
 .bc-root .bc-doc-meta { display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: baseline;
   margin-top: 10px; font-size: 8px; letter-spacing: .06em; color: var(--faint); }
 .bc-root .bc-doc-meta .focus { color: var(--lav); overflow-wrap: anywhere; }
+
+.bc-root .bc-account { margin-left: auto; position: relative; }
+.bc-root .bc-account-trigger { position: relative; display: grid; place-items: center; width: 28px; height: 28px;
+  border: 1px solid var(--line); border-radius: 50%; color: var(--muted); background: var(--card); }
+.bc-root .bc-account-trigger:hover, .bc-root .bc-account-trigger[aria-expanded="true"] {
+  color: var(--ink); border-color: var(--ink); }
+.bc-root .bc-account-menu { position: absolute; z-index: 10; top: calc(100% + 8px); right: 0;
+  width: min(230px, 65vw); padding: 8px; border: 1px solid var(--line); border-radius: 12px;
+  background: var(--card); box-shadow: 0 8px 24px #0002; font-size: 12px; color: var(--ink); }
+.bc-root .bc-account-menu button { display: block; width: 100%; text-align: left;
+  padding: 8px; border-radius: 6px; }
+.bc-root .bc-account-menu button:hover { background: var(--bg); }
+.bc-root .bc-account-email, .bc-root .bc-account-error, .bc-root .bc-account-menu [role="status"] {
+  display: block; padding: 8px; overflow-wrap: anywhere; color: var(--muted); }
+.bc-root .bc-cloud-auth { width: min(380px, 100%); }
+.bc-root .bc-cloud-auth .bc-field { margin-top: 12px; }
+
+.bc-root .bc-origin { display: inline-block; width: fit-content; margin-inline: 4px;
+  padding: 1px 5px; border: 1px solid var(--line); border-radius: 6px;
+  font-size: 9px; font-weight: 500; line-height: 1.35; color: var(--muted); }
+
+.bc-root .bc-account-progress { position: absolute; right: 0; top: 0; width: 7px; height: 7px;
+  border-radius: 50%; background: var(--lav); }
+.bc-root .bc-transfer-conflict { display: grid; gap: 8px; margin-block: 12px;
+  border: 1px solid var(--line); border-radius: 8px; padding: 8px; min-width: 0; }
+.bc-root .bc-transfer-conflict legend, .bc-root .bc-transfer-conflict pre { overflow-wrap: anywhere; }
+.bc-root .bc-transfer-conflict pre { white-space: pre-wrap; max-height: 120px; overflow: auto; }
+.bc-root .bc-transfer-conflict input { margin-inline: 4px; }

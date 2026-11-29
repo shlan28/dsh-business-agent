@@ -291,6 +291,7 @@ export function App({ ctx, t, css }) {
           onNew={() => (state.capabilities.chat ? setComposer(true) : setEditor('new'))}
           onRetry={refresh}
           onMe={() => setMeOpen(true)}
+          onToast={notify}
           onManageTypes={() => setTypesOpen(true)}
         />
       )}

@@ -1,4 +1,5 @@
 import React from 'react'
+import { OriginBadge } from './ui.jsx'
 
 /** 分类管理：改名、增删；删掉分类下的人由 Host 并入「其他」。 */
 export function TypeManager({ types, t, onSave, onClose }) {
@@ -77,6 +78,7 @@ export function TypeManager({ types, t, onSave, onClose }) {
                 onChange={event => update(index, { label: event.target.value })}
                 autoFocus={item.draft}
               />
+              {item.draft ? null : <OriginBadge origin={item.origin} t={t} />}
               <button
                 className="bc-type-remove"
                 onClick={() => remove(index)}

@@ -1,4 +1,5 @@
 import React from 'react'
+import { OriginBadge } from './ui.jsx'
 import { Body } from './chat.jsx'
 import { formatResearchSummary } from './research-format.js'
 import { dateLabel, relativeTime, siteOf, timeLabel } from './ui.jsx'
@@ -61,7 +62,7 @@ export function ResearchModal({ doc, t, onClose }) {
             <div className="mono dim">
               RESEARCH · {dateLabel(doc.at)} {timeLabel(doc.at)}
             </div>
-            <div className="bc-editor-title">{doc.title}</div>
+            <div className="bc-editor-title">{doc.title} <OriginBadge origin={doc.origin} t={t} /></div>
           </div>
           <button className="bc-editor-close" onClick={onClose} aria-label={t('收起')}>×</button>
         </div>
