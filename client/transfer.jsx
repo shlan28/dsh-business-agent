@@ -55,7 +55,7 @@ export function Transfer({ t, direction, email, job, onJob, onClose }) {
   const running = state === 'running'
   const errorText = error || visibleJob?.error
   return (
-    <div className="bc-editor-backdrop" onMouseDown={event => {
+    <div className="bc-editor-backdrop bc-panel-dialog-backdrop" onMouseDown={event => {
       if (event.target === event.currentTarget) onClose()
     }}>
       <div className="bc-editor bc-transfer" role="dialog" aria-modal="true" aria-label={title}

@@ -23,7 +23,7 @@ export function CloudAuth({ t, onClose, onLogin }) {
   }
 
   return (
-    <div className="bc-editor-backdrop bc-cloud-auth-backdrop" onMouseDown={event => {
+    <div className="bc-editor-backdrop bc-panel-dialog-backdrop" onMouseDown={event => {
       if (!busy && event.target === event.currentTarget) onClose()
     }}>
       <form className="bc-editor bc-cloud-auth" onSubmit={submit} role="dialog" aria-modal="true"

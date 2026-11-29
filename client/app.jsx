@@ -7,6 +7,7 @@ import { Composer } from './compose.jsx'
 import { MeEditor, MyCard } from './me.jsx'
 import { TypeManager } from './types.jsx'
 import { CloudAuth } from './cloud-auth.jsx'
+import { Transfer } from './transfer.jsx'
 
 const STORAGE_KEY = 'dsh:business-cards:open'
 const ME_AUTO_KEY = 'dsh:business-cards:me-auto'
@@ -58,6 +59,8 @@ export function App({ ctx, t, css }) {
   const [meEditor, setMeEditor] = React.useState(false)
   const [typesOpen, setTypesOpen] = React.useState(false)
   const [loginTrigger, setLoginTrigger] = React.useState(null)
+  const [transfer, setTransfer] = React.useState(null)
+  const [transferJob, setTransferJob] = React.useState(null)
   const autoOpenedRef = React.useRef(false)
   const [toast, setToast] = React.useState(null)
   const [scheme, setScheme] = React.useState(() => readScheme(ctx))
@@ -254,6 +257,10 @@ export function App({ ctx, t, css }) {
     setLoginTrigger(null)
     loginTrigger?.focus({ preventScroll: true })
   }
+  const closeTransfer = () => {
+    setTransfer(null)
+    transfer?.trigger?.focus({ preventScroll: true })
+  }
 
   return (
     <div className="bc-root" data-theme={scheme}>
@@ -297,9 +304,9 @@ export function App({ ctx, t, css }) {
           onNew={() => (state.capabilities.chat ? setComposer(true) : setEditor('new'))}
           onRetry={refresh}
           onMe={() => setMeOpen(true)}
-          onToast={notify}
           onManageTypes={() => setTypesOpen(true)}
-          onLoginRequested={setLoginTrigger}
+          accountMenu={{ onToast: notify, onLoginRequested: setLoginTrigger, job: transferJob,
+            onJobChange: setTransferJob, onTransferRequested: setTransfer }}
         />
       )}
 
@@ -308,6 +315,14 @@ export function App({ ctx, t, css }) {
           closeLogin()
           notify(t('已登录'))
         }} />
+      ) : null}
+
+      {transfer ? (
+        <Transfer t={t} direction={transfer.direction} email={transfer.email} job={transferJob} onClose={closeTransfer}
+          onJob={result => {
+            setTransferJob(result)
+            setTransfer(current => current && { ...current, direction: undefined })
+          }} />
       ) : null}
 
       {composer ? (
