@@ -576,9 +576,12 @@ var xo=Object.create;var me=Object.defineProperty;var yo=Object.getOwnPropertyDe
 .bc-root .bc-account-menu button:hover { background: var(--bg); }
 .bc-root .bc-account-email, .bc-root .bc-account-error, .bc-root .bc-account-menu [role="status"] {
   display: block; padding: 8px; overflow-wrap: anywhere; color: var(--muted); }
-.bc-root .bc-cloud-auth { width: min(380px, 100%); }
-.bc-root .bc-cloud-auth-backdrop { align-items: start; grid-template-rows: minmax(0, 1fr);
-  padding-block-start: clamp(16px, 9vh, 76px); }
+.bc-root .bc-cloud-auth-backdrop { display: flex; flex-direction: column; align-items: center; }
+.bc-root .bc-cloud-auth-backdrop::before,
+.bc-root .bc-cloud-auth-backdrop::after { content: ''; flex-basis: 0; }
+.bc-root .bc-cloud-auth-backdrop::before { flex-grow: 2; }
+.bc-root .bc-cloud-auth-backdrop::after { flex-grow: 3; }
+.bc-root .bc-cloud-auth { width: min(380px, 100%); min-height: 0; }
 .bc-root .bc-cloud-auth-note { margin: 10px 0 0; font-size: 12px; line-height: 1.5; color: var(--muted); }
 .bc-root .bc-cloud-auth .bc-field { margin-top: 12px; }
 .bc-root .bc-cloud-password > label { font-family: var(--mono); font-size: 8px; letter-spacing: .14em;
