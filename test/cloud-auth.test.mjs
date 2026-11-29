@@ -44,3 +44,18 @@ test('an invalid refresh clears the session and offline sign-out clears it local
   assert.deepEqual(await auth.logout(), { email: null, revoked: false })
   assert.deepEqual(await auth.status(), { email: null })
 })
+
+test('desktop login distinguishes an undeployed route from invalid email credentials', async () => {
+  let responseStatus = 404
+  const auth = createCloudAuth({
+    fetcher: async url => {
+      assert.equal(url.pathname, '/v1/auth/desktop/login')
+      return new Response(null, { status: responseStatus })
+    },
+  })
+  const credentials = { email: 'example@test.com', password: 'sample' }
+  await assert.rejects(auth.login(credentials), { status: 404, message: /尚未开通 DSH 登录/ })
+  responseStatus = 401
+  await assert.rejects(auth.login(credentials), { status: 401, message: /邮箱或密码错误/ })
+  assert.deepEqual(await auth.status(), { email: null })
+})

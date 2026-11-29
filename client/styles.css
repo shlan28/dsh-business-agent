@@ -576,7 +576,16 @@
 .bc-root .bc-account-email, .bc-root .bc-account-error, .bc-root .bc-account-menu [role="status"] {
   display: block; padding: 8px; overflow-wrap: anywhere; color: var(--muted); }
 .bc-root .bc-cloud-auth { width: min(380px, 100%); }
+.bc-root .bc-cloud-auth-backdrop { align-items: start; grid-template-rows: minmax(0, 1fr);
+  padding-block-start: clamp(16px, 9vh, 76px); }
+.bc-root .bc-cloud-auth-note { margin: 10px 0 0; font-size: 12px; line-height: 1.5; color: var(--muted); }
 .bc-root .bc-cloud-auth .bc-field { margin-top: 12px; }
+.bc-root .bc-cloud-password > label { font-family: var(--mono); font-size: 8px; letter-spacing: .14em;
+  text-transform: uppercase; color: var(--faint); }
+.bc-root .bc-cloud-password-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px; }
+.bc-root .bc-cloud-password-toggle { padding-inline: 10px; border: 1px solid var(--line); border-radius: 8px;
+  font-size: 11px; color: var(--muted); }
+.bc-root .bc-cloud-password-toggle:hover { color: var(--ink); border-color: var(--ink); }
 
 .bc-root .bc-origin { display: inline-block; width: fit-content; margin-inline: 4px;
   padding: 1px 5px; border: 1px solid var(--line); border-radius: 6px;

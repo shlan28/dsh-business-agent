@@ -2,6 +2,7 @@
 import { HttpError } from './store.js'
 
 const DEFAULT_CLOUD_URL = 'https://bizagent-api.achoverse.com'
+const DESKTOP_LOGIN = '/v1/auth/desktop/login'
 const REFRESH_AFTER = 14 * 60_000
 
 export function createCloudAuth({ url = DEFAULT_CLOUD_URL, fetcher = fetch, now = Date.now } = {}) {
@@ -37,6 +38,12 @@ export function createCloudAuth({ url = DEFAULT_CLOUD_URL, fetcher = fetch, now 
       throw new HttpError(503, '暂时无法连接云端')
     }
     if (!response.ok) {
+      if (path === DESKTOP_LOGIN && response.status === 404) {
+        throw new HttpError(404, '当前云端尚未开通 DSH 登录，请连接支持桌面登录的测试后端。')
+      }
+      if (path === DESKTOP_LOGIN && response.status === 401) {
+        throw new HttpError(401, '邮箱或密码错误，请确认已在 Acho App 注册并设置邮箱密码。')
+      }
       const messages = {
         400: '请检查登录信息',
         401: '邮箱或密码错误，或登录已过期',
@@ -93,7 +100,7 @@ export function createCloudAuth({ url = DEFAULT_CLOUD_URL, fetcher = fetch, now 
         throw new HttpError(400, '请检查登录信息')
       }
       const address = email.trim().toLowerCase()
-      const result = await request('/v1/auth/desktop/login', { body: { email: address, password } })
+      const result = await request(DESKTOP_LOGIN, { body: { email: address, password } })
       setSession(address, result)
       return status()
     }),
