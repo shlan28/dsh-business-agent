@@ -269,6 +269,8 @@ test('host routes, chat wiring and agent tools work together', async () => {
     const asked = await call('GET', `/business-cards/compose/state?id=${compose.data.id}`)
     assert.equal(asked.data.status, 'pending')
     assert.match(asked.data.reply, /名字/)
+    const followup = await call('POST', '/business-cards/compose', { id: compose.data.id, text: '她叫周牧' })
+    assert.equal(followup.data.id, compose.data.id)
 
     const composed = await saveTool.execute(
       { name: '周牧', type: 'client', company: '观夏', tags: ['品牌', 'DTC'] },
@@ -281,6 +283,12 @@ test('host routes, chat wiring and agent tools work together', async () => {
 
     const withComposed = await call('GET', '/business-cards/state')
     assert.equal(withComposed.data.contacts.length, 2)
+    const intake = withComposed.data.contacts.find(item => item.id === composed.id)
+    assert.equal(intake.timeline.length, 1)
+    assert.equal(intake.timeline[0].text, '周牧，观夏创始人，客户，标签 品牌 / DTC')
+    assert.equal(intake.timeline[0].kind, 'note')
+    const repeated = await saveTool.execute({ name: '重复名片' }, { agent: { id: 'sess-2' } })
+    assert.equal(repeated.ok, false)
 
     const deleted = await call('POST', '/business-cards/op', { action: 'delete', id: contactId })
     assert.equal(deleted.data.ok, true)

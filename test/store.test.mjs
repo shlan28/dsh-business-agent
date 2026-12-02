@@ -33,6 +33,20 @@ test('upsert assigns numbers and persists across reload', async () => {
   })
 })
 
+test('creation note persists with the card and is not added by later edits', async () => {
+  await withStore(async (store, dir) => {
+    const created = await store.upsert({ name: 'Ada' }, '  Ada，Sample Studio 创始人  ')
+    assert.equal(created.timeline.length, 1)
+    assert.equal(created.timeline[0].text, 'Ada，Sample Studio 创始人')
+    assert.equal(created.timeline[0].kind, 'note')
+    assert.equal(created.lastContactAt, created.timeline[0].at)
+    const edited = await store.upsert({ id: created.id, role: '创始人' }, '不应新增')
+    assert.equal(edited.timeline.length, 1)
+    const reloaded = await new Store(dir).load()
+    assert.equal(reloaded.find(created.id).timeline[0].text, 'Ada，Sample Studio 创始人')
+  })
+})
+
 test('update keeps untouched fields and can clear next step', async () => {
   await withStore(async store => {
     const created = await store.upsert({ name: '林晚', email: undefined, contact: { email: 'wan@example.com' } })

@@ -658,7 +658,7 @@ export class Store {
     await this.enqueue(() => this.writeContacts())
   }
 
-  async upsert(raw) {
+  async upsert(raw, createNote) {
     this.assertWritable()
     const id = text(raw?.id, 80)
     const previous = id ? this.find(id) : null
@@ -672,6 +672,12 @@ export class Store {
       throw new HttpError(400, `没有这个分类：${contact.type}（可用：${this.types.map(item => item.id).join(' / ')}）`)
     }
     if (!contact.no) contact.no = this.contacts.reduce((max, entry) => Math.max(max, entry.no || 0), 0) + 1
+    const intake = !previous ? text(createNote, LIMITS.note) : ''
+    if (intake) {
+      const at = nowIso()
+      contact.timeline = [{ id: `t_${randomUUID()}`, origin: 'dsh', at, kind: 'note', text: intake }]
+      contact.lastContactAt = at
+    }
     if (previous) {
       const index = this.contacts.indexOf(previous)
       this.contacts[index] = contact

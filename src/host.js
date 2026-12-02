@@ -254,6 +254,7 @@ export function apply(ctx, config = {}) {
         error: '',
         contactId: null,
         turns: 0,
+        firstInput: text,
         createdAt: Date.now(),
         updatedAt: Date.now(),
       }
@@ -982,8 +983,10 @@ export function apply(ctx, config = {}) {
                     if (args?.nextStepText !== undefined) {
                       raw.nextStep = { text: args.nextStepText, at: args.nextStepAt }
                     }
-                    const contact = await store.upsert(raw)
                     const compose = exec?.agent?.id ? composeOfSession(String(exec.agent.id)) : null
+                    if (compose?.status === 'done') return fail('这张名片已经建好了')
+                    if (compose && raw.id) return fail('建档时不能修改已有名片')
+                    const contact = await store.upsert(raw, compose?.firstInput)
                     if (compose) {
                       compose.status = 'done'
                       compose.contactId = contact.id
