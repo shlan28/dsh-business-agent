@@ -97,6 +97,94 @@ test('upload and download preserve same-name contacts, origin and personal chat'
   }
 })
 
+test('download preserves App tags and equivalent times across reload, edit and upload', async () => {
+  const root = await mkdtemp(join(tmpdir(), 'dsh-app-snapshot-'))
+  try {
+    const store = await new Store(root).load()
+    const fixture = await new Store(join(root, 'fixture')).load()
+    const item = await fixture.upsert({ name: '测试联系人' })
+    const tags = ['甲，乙', '第二个', '第三个', '第四个', '第五个']
+    const at = '2026-12-08T09:00:00+08:00'
+    const utc = '2026-12-08T01:00:00.000Z'
+    const interaction = { id: 'note-1', kind: 'note', text: '测试互动', at, origin: 'app' }
+    const research = {
+      id: 'research-1', at, title: '测试研究', focus: '', summary: '合成正文',
+      sources: [{ url: 'https://example.com/', title: 'Example', site: 'example.com' }],
+    }
+    const remote = {
+      revision: 1, waterline: '0', total: '0', messages: [],
+      data: {
+        categories: fixture.publicTypes(), profile: fixture.publicMe(),
+        contacts: [{
+          ...item, tags, origin: 'app', lastContactAt: at,
+          nextStep: { text: '测试跟进', at: '2026-12-08T01:00:00Z' },
+          timeline: [interaction], research: { updatedAt: at, entries: [research] },
+        }],
+      },
+    }
+    const user = randomUUID()
+    let upload
+    const auth = {
+      userId: () => user,
+      requestFor: async (_user, path, body) => {
+        if (path.includes('/snapshot')) return structuredClone(remote)
+        assert.ok(path.endsWith('/commit'))
+        upload = body
+        return { operation: body.operation }
+      },
+    }
+    const run = async (jobs, direction) => {
+      const preview = await jobs.prepare(direction)
+      assert.deepEqual(preview.conflicts, [])
+      await jobs.confirm(preview.id, {})
+      return untilDone(jobs)
+    }
+    const jobs = createTransferJobs(store, auth)
+    const card = remote.data.contacts[0]
+    const localBefore = await store.upsert({ name: '本地测试联系人' })
+    const fileBefore = await readFile(store.file, 'utf8')
+    for (const rejected of ['2026-12-08T01:00:00.0001Z', '2026-02-30T01:00:00Z']) {
+      card.timeline = [{ ...interaction, at: rejected }]
+      const result = await run(jobs, 'download')
+      assert.equal(result.state, 'failed')
+      assert.match(result.error, /互动记录.*未写入/)
+      assert.equal(await readFile(store.file, 'utf8'), fileBefore)
+      const savedJob = JSON.parse(await readFile(join(root, 'transfer', user + '.json'), 'utf8'))
+      assert.equal(savedJob.baseline, undefined)
+    }
+    card.timeline = [{ ...interaction, at }]
+    card.research.entries[0].summary = '字'.repeat(8001)
+    const tooLong = await run(jobs, 'download')
+    assert.equal(tooLong.state, 'failed')
+    assert.match(tooLong.error, /研究记录.*未写入/)
+    assert.equal(await readFile(store.file, 'utf8'), fileBefore)
+    card.research.entries[0].summary = '合成正文'
+    const downloaded = await run(jobs, 'download')
+    assert.equal(downloaded.state, 'succeeded', JSON.stringify(downloaded))
+
+    const reloaded = await new Store(root).load()
+    const person = reloaded.find('测试联系人')
+    assert.ok(reloaded.find(localBefore.id))
+    assert.deepEqual(person.tags, tags)
+    assert.equal(person.origin, 'app')
+    assert.equal(person.lastContactAt, utc)
+    assert.equal(person.nextStep.at, utc)
+    assert.equal(person.timeline[0].at, utc)
+    assert.equal(person.timeline[0].text, interaction.text)
+    assert.equal(person.timeline[0].origin, 'app')
+    assert.equal(person.research.entries[0].at, utc)
+    await reloaded.upsert({ id: person.id, company: '测试公司' })
+    const uploaded = await run(createTransferJobs(reloaded, auth), 'upload')
+    assert.equal(uploaded.state, 'succeeded', JSON.stringify(uploaded))
+    const returned = upload.data.contacts.find(entry => entry.id === item.id)
+    assert.deepEqual(returned.tags, tags)
+    assert.deepEqual(returned.timeline[0], { ...interaction, at: utc, syncId: person.timeline[0].syncId })
+    assert.equal(returned.company, '测试公司')
+  } finally {
+    await rm(root, { recursive: true, force: true })
+  }
+})
+
 test('no comparable name matching, three-way field merging and origin conflict', () => {
   const a = legacySyncId('a', 'contact', 'name')
   const b = legacySyncId('b', 'contact', 'name')

@@ -21,7 +21,8 @@ export const NEED_KINDS = ['funding', 'clients', 'partners', 'hiring', 'info', '
 
 export const LIMITS = {
   contacts: 500,
-  tags: 4,
+  tags: 35,
+  tag: 500,
   notes: 20_000,
   note: 4_000,
   timeline: 200,
@@ -97,7 +98,7 @@ function normalizeTags(value) {
   const raw = Array.isArray(value) ? value : typeof value === 'string' ? value.split(/[,，、]/) : []
   const out = []
   for (const entry of raw) {
-    const tag = text(entry, 24)
+    const tag = text(entry, LIMITS.tag)
     if (tag && !out.includes(tag)) out.push(tag)
     if (out.length >= LIMITS.tags) break
   }

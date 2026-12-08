@@ -56,6 +56,7 @@ export function Editor({ contact, types = [], t, onSave, onDelete, onClose, onMa
     setBusy(true)
     setError('')
     try {
+      const original = draftOf(contact)
       await onSave({
         id: contact?.id,
         name: draft.name,
@@ -65,13 +66,15 @@ export function Editor({ contact, types = [], t, onSave, onDelete, onClose, onMa
         company: draft.company,
         city: draft.city,
         accent: draft.accent,
-        tags: draft.tags
+        tags: contact && draft.tags === original.tags ? contact.tags : draft.tags
           .split(/[,，、]/)
           .map(value => value.trim())
           .filter(Boolean),
         contact: { email: draft.email, wechat: draft.wechat, phone: draft.phone },
         notes: draft.notes,
-        nextStep: draft.nextText.trim() ? { text: draft.nextText, at: isoFromLocal(draft.nextAt) } : null,
+        nextStep: contact && draft.nextText === original.nextText && draft.nextAt === original.nextAt
+          ? contact.nextStep
+          : draft.nextText.trim() ? { text: draft.nextText, at: isoFromLocal(draft.nextAt) } : null,
       })
     } catch (err) {
       setError(err?.message || String(err))

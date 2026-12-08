@@ -855,7 +855,7 @@ export function apply(ctx, config = {}) {
             role: { type: 'string', description: 'Job title.' },
             company: { type: 'string', description: 'Company or fund.' },
             city: { type: 'string', description: 'City.' },
-            tags: { type: 'array', items: { type: 'string' }, description: 'Up to 4 short tags.' },
+            tags: { type: 'array', items: { type: 'string' }, description: `Up to ${LIMITS.tags} tags, ${LIMITS.tag} characters each.` },
             email: { type: 'string' },
             wechat: { type: 'string' },
             phone: { type: 'string' },

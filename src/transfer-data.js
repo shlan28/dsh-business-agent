@@ -12,6 +12,18 @@ const originOf = item => item.origin == null ? {} : { origin: item.origin }
 const dateSort = (a, b) => Date.parse(b.at) - Date.parse(a.at)
 const bad = message => new HttpError(422, message)
 
+// 统一两端可无损表示的 ISO 时间，避免格式变化在下次同步时被当成编辑。
+function transferInstant(value) {
+  if (typeof value !== 'string') return value
+  const match = /^(\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2})(?:\.(\d+))?(?:Z|[+-]\d{2}:\d{2})$/.exec(value)
+  if (!match || /[1-9]/.test(match[2]?.slice(3) ?? '')) return value
+  const stamp = Date.parse(value)
+  const wallTime = new Date(match[1] + 'Z')
+  if (!Number.isFinite(stamp) || !Number.isFinite(wallTime.getTime()) ||
+      wallTime.toISOString().slice(0, 19) !== match[1]) return value
+  return new Date(stamp).toISOString()
+}
+
 function nativeId(index, syncId) {
   return index.get(syncId)?.id ?? syncId
 }
@@ -56,12 +68,16 @@ export function portable(snapshot, workspace) {
       throw bad('旧版联系人档案格式需要迁移后再同步')
     }
     const timeline = item.timeline.map(entry => ({
-      ...pick(entry, ['at', 'kind', 'text']), ...sync(entry, 'interaction', item.id),
+      ...pick(entry, ['kind', 'text']), at: transferInstant(entry.at), ...sync(entry, 'interaction', item.id),
     }))
     const research = item.research.entries.map(entry => ({
-      ...pick(entry, ['at', 'title', 'focus', 'summary', 'sources']), ...sync(entry, 'research', item.id),
+      ...pick(entry, ['title', 'focus', 'summary', 'sources']), at: transferInstant(entry.at), ...sync(entry, 'research', item.id),
     }))
-    return { ...pick(item, contactsFields), ...meta, type, timeline, research }
+    return {
+      ...pick(item, contactsFields), ...meta, type, timeline, research,
+      lastContactAt: transferInstant(item.lastContactAt),
+      nextStep: item.nextStep && { ...item.nextStep, at: transferInstant(item.nextStep.at) },
+    }
   })
 
   const rawProfile = snapshot.data.profile
@@ -108,7 +124,7 @@ export function materialize(records, target) {
       no: old?.no ?? ++no,
       type: nativeId(mappings.categories, item.type),
       timeline: timeline.map(entry => record(entry, old?.timeline)).sort(dateSort),
-      research: { updatedAt: entries[0]?.at ?? old?.research.updatedAt ?? null, entries },
+      research: { updatedAt: entries[0]?.at ?? transferInstant(old?.research.updatedAt) ?? null, entries },
     }
   })
   const profile = records.profile ? { ...snapshot.data.profile, ...records.profile } : snapshot.data.profile

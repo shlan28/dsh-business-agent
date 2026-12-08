@@ -47,6 +47,18 @@ test('creation note persists with the card and is not added by later edits', asy
   })
 })
 
+test('App tag limits survive a restart and unrelated card edits', async () => {
+  await withStore(async (store, dir) => {
+    const tags = ['甲，乙', '字'.repeat(500), ...Array.from({ length: 33 }, (_, i) => `标签 ${i}`)]
+    const created = await store.upsert({ name: '测试联系人', tags })
+    const reloaded = await new Store(dir).load()
+    assert.deepEqual(reloaded.find(created.id).tags, tags)
+    await reloaded.upsert({ id: created.id, company: '测试公司' })
+    const reopened = await new Store(dir).load()
+    assert.deepEqual(reopened.find(created.id).tags, tags)
+  })
+})
+
 test('update keeps untouched fields and can clear next step', async () => {
   await withStore(async store => {
     const created = await store.upsert({ name: '林晚', email: undefined, contact: { email: 'wan@example.com' } })

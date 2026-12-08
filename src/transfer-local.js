@@ -152,15 +152,29 @@ export async function readLocalTransfer(store, workspace) {
   }
 }
 
+const contactFieldErrors = {
+  tags: '联系人标签的数量、长度或格式超出 DSH 支持范围，未写入本地资料',
+  nextStep: '联系人下次跟进的内容或时间无法完整保存，未写入本地资料',
+  lastContactAt: '联系人的最近联系时间格式或精度不受支持，未写入本地资料',
+  timeline: '互动记录的数量、正文格式或时间无法完整保存，未写入本地资料',
+  research: '研究记录的数量、正文、来源或时间无法完整保存，未写入本地资料',
+}
+
 function validateMaterialized(expected, staged) {
-  const fields = ['name', 'nameEn', 'type', 'role', 'company', 'city', 'accent', 'tags', 'contact', 'notes', 'nextStep',
-    'lastContactAt', 'timeline', 'research', 'origin', 'syncId']
+  const fields = ['tags', 'nextStep', 'lastContactAt', 'timeline', 'research', 'name', 'nameEn', 'type', 'role', 'company',
+    'city', 'accent', 'contact', 'notes', 'origin', 'syncId']
   const pick = (item, keys) => Object.fromEntries(keys.map(key => [key, item[key]]))
   const contacts = new Map(staged.list().map(item => [item.id, item]))
-  if (expected.data.contacts.length > LIMITS.contacts || contacts.size !== expected.data.contacts.length ||
-      expected.data.contacts.some(item => !contacts.has(item.id) ||
-        !isDeepStrictEqual(pick(item, fields), pick(contacts.get(item.id), fields)))) {
-    throw new HttpError(422, '联系人、互动或研究超出当前 DSH 支持的格式或容量')
+  if (expected.data.contacts.length > LIMITS.contacts) {
+    throw new HttpError(422, '联系人数量超出 DSH 容量，未写入本地资料')
+  }
+  if (contacts.size !== expected.data.contacts.length || expected.data.contacts.some(item => !contacts.has(item.id))) {
+    throw new HttpError(422, '联系人姓名或编号无法完整保存，未写入本地资料')
+  }
+  for (const item of expected.data.contacts) {
+    const actual = contacts.get(item.id)
+    const field = fields.find(key => !isDeepStrictEqual(item[key], actual[key]))
+    if (field) throw new HttpError(422, contactFieldErrors[field] ?? '联系人名片字段的格式或长度不受支持，未写入本地资料')
   }
   if (!isDeepStrictEqual(staged.publicTypes(), expected.data.categories)) {
     throw new HttpError(422, '分类超出当前 DSH 支持的格式或容量')
