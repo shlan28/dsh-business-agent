@@ -109,7 +109,9 @@ test('download preserves App tags and equivalent times across reload, edit and u
     const interaction = { id: 'note-1', kind: 'note', text: '测试互动', at, origin: 'app' }
     const research = {
       id: 'research-1', at, title: '测试研究', focus: '', summary: '合成正文',
-      sources: [{ url: 'https://example.com/', title: 'Example', site: 'example.com' }],
+      sources: Array.from({ length: 9 }, (_, i) => ({
+        url: `https://example.com/${i}`, title: `来源 ${i}`, site: 'example.com',
+      })),
     }
     const remote = {
       revision: 1, waterline: '0', total: '0', messages: [],
@@ -159,6 +161,17 @@ test('download preserves App tags and equivalent times across reload, edit and u
     assert.match(tooLong.error, /研究记录.*未写入/)
     assert.equal(await readFile(store.file, 'utf8'), fileBefore)
     card.research.entries[0].summary = '合成正文'
+    const sources = card.research.entries[0].sources
+    card.research.entries[0].sources = [...sources, ...Array.from({ length: 22 }, (_, i) => ({
+      url: `https://example.com/extra-${i}`, title: `额外来源 ${i}`, site: 'example.com',
+    }))]
+    const tooManySources = await run(jobs, 'download')
+    assert.equal(tooManySources.state, 'failed')
+    assert.match(tooManySources.error, /研究记录.*未写入/)
+    assert.equal(await readFile(store.file, 'utf8'), fileBefore)
+    const rejectedJob = JSON.parse(await readFile(join(root, 'transfer', user + '.json'), 'utf8'))
+    assert.equal(rejectedJob.baseline, undefined)
+    card.research.entries[0].sources = sources
     const downloaded = await run(jobs, 'download')
     assert.equal(downloaded.state, 'succeeded', JSON.stringify(downloaded))
 
@@ -173,11 +186,13 @@ test('download preserves App tags and equivalent times across reload, edit and u
     assert.equal(person.timeline[0].text, interaction.text)
     assert.equal(person.timeline[0].origin, 'app')
     assert.equal(person.research.entries[0].at, utc)
+    assert.deepEqual(person.research.entries[0].sources, sources)
     await reloaded.upsert({ id: person.id, company: '测试公司' })
     const uploaded = await run(createTransferJobs(reloaded, auth), 'upload')
     assert.equal(uploaded.state, 'succeeded', JSON.stringify(uploaded))
     const returned = upload.data.contacts.find(entry => entry.id === item.id)
     assert.deepEqual(returned.tags, tags)
+    assert.deepEqual(returned.research.entries[0].sources, sources)
     assert.deepEqual(returned.timeline[0], { ...interaction, at: utc, syncId: person.timeline[0].syncId })
     assert.equal(returned.company, '测试公司')
   } finally {

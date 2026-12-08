@@ -59,6 +59,21 @@ test('App tag limits survive a restart and unrelated card edits', async () => {
   })
 })
 
+test('research keeps thirty sources after restart and unrelated card edits', async () => {
+  await withStore(async (store, dir) => {
+    const card = await store.upsert({ name: '测试联系人' })
+    const sources = Array.from({ length: 30 }, (_, i) => ({
+      title: `来源 ${i}`, url: `https://example.com/${i}`, site: 'example.com',
+    }))
+    await store.appendResearch(card.id, { summary: '合成研究', sources })
+    const reloaded = await new Store(dir).load()
+    assert.deepEqual(reloaded.find(card.id).research.entries[0].sources, sources)
+    await reloaded.upsert({ id: card.id, company: '测试公司' })
+    const reopened = await new Store(dir).load()
+    assert.deepEqual(reopened.find(card.id).research.entries[0].sources, sources)
+  })
+})
+
 test('update keeps untouched fields and can clear next step', async () => {
   await withStore(async store => {
     const created = await store.upsert({ name: '林晚', email: undefined, contact: { email: 'wan@example.com' } })

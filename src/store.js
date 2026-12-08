@@ -29,7 +29,7 @@ export const LIMITS = {
   research: 8_000,
   researchEntries: 40,
   researchTitle: 120,
-  sources: 8,
+  sources: 30,
   chatEntries: 2000,
   chatText: 8_000,
 }
