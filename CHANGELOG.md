@@ -6,7 +6,9 @@
 
 ## [Unreleased]
 
-暂无。
+### Fixed
+
+- 修复 DSH 0.3 上升级后名片墙面板取不到数据：面板接口不再调用已在 Connection 中移除的 `requestRejection`，改由 `webServer` 路由默认准入（显式 `auth: 'required'`），`engines.dsh` 放宽为 `^0.3.0-rc.1`。
 
 ## [0.5.3] - 2026-12-08
 

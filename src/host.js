@@ -49,12 +49,6 @@ async function readJson(req) {
   }
 }
 
-function rejectionOf(ctx, req) {
-  const service = ctx.get('connection')
-  if (typeof service?.requestRejection !== 'function') return 403
-  return service.requestRejection({ headers: req.headers })
-}
-
 function messageText(data) {
   const message = data?.message
   if (typeof message === 'string') return message.trim()
@@ -581,13 +575,11 @@ export function apply(ctx, config = {}) {
       ctx.webServer.register({
         kind: 'prefix',
         path: PREFIX,
+        // DSH 0.3 起 webServer 路由默认要求认证（auth: 'required'），
+        // Connection 的 requestRejection 已移除，准入由 WebServer 完成。
+        auth: 'required',
         handler: async (req, res) => {
           try {
-            const rejection = rejectionOf(ctx, req)
-            if (rejection) {
-              json(res, rejection, { ok: false, error: '未授权' })
-              return
-            }
             const url = new URL(req.url, 'http://business-cards.local')
             const route = url.pathname.slice(PREFIX.length) || '/'
             const method = req.method || 'GET'

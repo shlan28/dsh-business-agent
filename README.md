@@ -4,7 +4,7 @@
 
 [![npm](https://img.shields.io/npm/v/dsh-business-agent.svg)](https://www.npmjs.com/package/dsh-business-agent)
 [![license](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
-[![DSH](https://img.shields.io/badge/DSH-%3E%3D0.2.1--rc.5%20%3C0.3.0-8F86C9)](https://www.npmjs.com/package/dsh-business-agent)
+[![DSH](https://img.shields.io/badge/DSH-0.3.0--rc.1-8F86C9)](https://www.npmjs.com/package/dsh-business-agent)
 
 ![名片墙](https://raw.githubusercontent.com/shlan28/dsh-business-agent/main/docs/screenshots/wall.png)
 
@@ -27,7 +27,7 @@
 
 ## 安装
 
-已发布到 npm：**[`dsh-business-agent`](https://www.npmjs.com/package/dsh-business-agent)**。版本约束：DSH `>=0.2.1-rc.5 <0.3.0`，Node 20+。
+已发布到 npm：**[`dsh-business-agent`](https://www.npmjs.com/package/dsh-business-agent)**。版本约束：DSH `^0.3.0-rc.1`，Node 20+。
 
 1. 左侧栏「插件」→「添加插件」→「安装第三方插件」。
 2. 「包名或地址」填 `dsh-business-agent`；本地开发就填本目录的绝对路径。
